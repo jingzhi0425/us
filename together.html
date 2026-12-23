@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-site="us">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -7,66 +7,8 @@
 <meta name="description" content="默契问答、真心话大冒险、约会转盘，一部手机两个人玩。">
 <title>两个人的小游戏</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='11' cy='16' r='10' fill='%232F55E0'/%3E%3Ccircle cx='21' cy='16' r='10' fill='%23FF7A59' fill-opacity='.85'/%3E%3C/svg%3E">
-<style>
-:root{
-  color-scheme:light;
-  --bg:#EDF0F7; --card:#FFFFFF; --ink:#1A1D3A; --soft:#575C7A; --line:#CDD3E4;
-  --a:#2F55E0; --b:#FF7A59; --both:#4A2268;
-}
-*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
-html{-webkit-text-size-adjust:100%}
-body{background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;transition:background-color .3s}
-button,input,textarea{font:inherit;color:inherit}
-button{cursor:pointer;touch-action:manipulation}
-:focus{outline:none}
-:focus-visible{outline:3px solid currentColor;outline-offset:3px}
-#app{max-width:480px;min-height:100vh;margin:0 auto;padding:20px 20px 32px;padding-bottom:calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
-h1{font-size:32px;line-height:1.25;font-weight:700}
-h2{font-size:26px;line-height:1.4;font-weight:700;overflow-wrap:anywhere}
-p{overflow-wrap:anywhere}
-.soft{color:var(--soft)}
-.mt{margin-top:16px}.mt2{margin-top:28px}
-.push{margin-top:auto;padding-top:28px}
-
-/* 两人各一种颜色：轮到谁，整个屏幕就是谁的颜色 */
-body.turn-a{background:var(--a);color:#fff}
-body.turn-b{background:var(--b)}
-body.turn-a .soft{color:#fff}
-body.turn-b .soft{color:var(--ink)}
-
-.top{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:20px}
-.link{background:none;border:0;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
-.btn{display:block;width:100%;min-height:54px;padding:12px 18px;border:0;border-radius:27px;background:var(--ink);color:#fff;font-weight:600;font-size:17px}
-.btn+.btn{margin-top:12px}
-.btn.alt{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
-body.turn-a .btn:not(.alt){background:#fff;color:var(--ink)}
-.btn:active,.opt:active,.game:active{transform:scale(.98)}
-.btn:disabled{opacity:.55}
-
-.circles{display:block;width:100%;height:auto}
-.names{display:flex;gap:12px}
-.names label{flex:1;min-width:0;font-size:14px;color:var(--soft)}
-.names input{display:block;width:100%;height:48px;margin-top:4px;padding:0 14px;border:0;border-bottom:4px solid var(--a);border-radius:10px 10px 0 0;background:var(--card);font-size:17px;color:var(--ink)}
-.names label+label input{border-color:var(--b)}
-
-.game{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:18px;padding:16px 20px}
-.game+.game{margin-top:12px}
-.game b{display:block;font-size:19px}
-.game span{color:var(--soft);font-size:15px}
-
-.opt{display:block;width:100%;min-height:58px;margin-top:12px;padding:12px 20px;border:0;border-radius:16px;background:#fff;color:var(--ink);text-align:left;font-size:18px}
-.list{list-style:none;background:var(--card);border-radius:18px;padding:4px 20px}
-.list li{padding:14px 0;border-top:1px solid var(--line)}
-.list li:first-child{border-top:0}
-.list .q{font-size:15px;color:var(--soft)}
-
-.wheel{position:relative;overflow:hidden;width:100%;max-width:340px;margin:8px auto 0;padding-top:14px}
-.wheel svg{display:block;width:100%;height:auto;transition:transform 4s cubic-bezier(.12,.75,.12,1)}
-.pin{position:absolute;z-index:1;top:0;left:50%;margin-left:-13px;border:13px solid transparent;border-top:26px solid var(--ink);border-bottom:0}
-.result{min-height:76px;text-align:center;margin-top:18px}
-textarea{display:block;width:100%;height:260px;padding:14px 16px;border:2px solid var(--line);border-radius:16px;background:var(--card);font-size:17px;resize:vertical}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+<link rel="stylesheet" href="style.css">
+<script src="festival.js"></script>
 </head>
 <body>
 <main id="app"></main>
@@ -141,7 +83,7 @@ function circles(p,label){
   return '<svg class="circles" viewBox="0 0 320 124" aria-hidden="true"><defs><clipPath id="cp"><circle cx="'+l+'" cy="62" r="56"/></clipPath></defs>'+
   '<circle cx="'+l+'" cy="62" r="56" fill="#2F55E0"/><circle cx="'+r+'" cy="62" r="56" fill="#FF7A59"/>'+
   '<circle cx="'+r+'" cy="62" r="56" fill="#4A2268" clip-path="url(#cp)"/>'+
-  (label?'<text x="160" y="72" text-anchor="middle" font-size="28" font-weight="700" fill="'+(p<.45?'#1A1D3A':'#fff')+'">'+label+'</text>':'')+'</svg>';
+  (label?'<text x="160" y="72" text-anchor="middle" font-size="28" font-weight="700" fill="'+(p<.45?'currentColor':'#fff')+'">'+label+'</text>':'')+'</svg>';
 }
 
 function home(){
@@ -223,7 +165,7 @@ function wheel(){
     svg+='<path d="M150 150L'+pt(i*seg,148)+'A148 148 0 '+(seg>180?1:0)+' 1 '+pt((i+1)*seg,148)+'Z" fill="'+fills[c]+'"/>'+
     '<text transform="rotate('+((i+.5)*seg-90)+' 150 150)" x="286" y="155" text-anchor="end" font-size="15" font-weight="600" fill="'+(c===0||c===2?'#fff':'#1A1D3A')+'">'+esc(t.length>6?t.slice(0,5)+'…':t)+'</text>';
   });
-  draw(top('<button class="link" id="edit">修改选项</button>')+'<h2>今天去哪？</h2><div class="wheel"><div class="pin"></div><svg id="w" viewBox="0 0 300 300" aria-hidden="true">'+svg+'<circle cx="150" cy="150" r="16" fill="#EDF0F7"/></svg></div>'+
+  draw(top('<button class="link" id="edit">修改选项</button>')+'<h2>今天去哪？</h2><div class="wheel"><div class="pin"></div><svg id="w" viewBox="0 0 300 300" aria-hidden="true">'+svg+'<circle cx="150" cy="150" r="16" style="fill:var(--bg)"/></svg></div>'+
   '<div class="result" id="r" role="status"><p class="soft">转到什么就去做什么，不许反悔。</p></div><div class="push"><button class="btn" id="spin">转一下</button></div>');
   on('edit',wheelEdit);
   on('spin',function(){
@@ -239,7 +181,7 @@ function wheel(){
   });
 }
 function wheelEdit(){
-  draw(top()+'<h2>修改转盘选项</h2><p class="soft mt" id="tip"><label for="ta">每行写一个，2 到 12 个。</label></p><textarea id="ta" class="mt">'+esc(load('dates',DATES).join('\n'))+'</textarea>'+
+  draw(top()+'<h2>修改转盘选项</h2><p class="soft mt" id="tip"><label for="ta">每行写一个，2 到 12 个。</label></p><textarea id="ta" class="mt tall">'+esc(load('dates',DATES).join('\n'))+'</textarea>'+
   '<div class="push"><button class="btn" id="ok">保存</button><button class="btn alt" id="reset">恢复默认</button></div>');
   on('ok',function(){
     var v=$('ta').value.split('\n').map(function(s){return s.trim().slice(0,20)}).filter(Boolean);
