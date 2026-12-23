@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="默契问答、今日一题、见面倒计时，两部手机，隔多远都能玩。">
+<title>隔着距离的两个人</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='11' cy='16' r='10' fill='%232F55E0'/%3E%3Ccircle cx='21' cy='16' r='10' fill='%23FF7A59' fill-opacity='.85'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#EDF0F7; --card:#FFFFFF; --ink:#1A1D3A; --soft:#575C7A; --line:#CDD3E4;
+  --a:#2F55E0; --b:#FF7A59; --both:#4A2268;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;transition:background-color .3s}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus{outline:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+#app{max-width:480px;min-height:100vh;margin:0 auto;padding:20px 20px 32px;padding-bottom:calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+h1{font-size:30px;line-height:1.3;font-weight:700;overflow-wrap:anywhere}
+h2{font-size:26px;line-height:1.4;font-weight:700;overflow-wrap:anywhere}
+p,li{overflow-wrap:anywhere}
+.soft{color:var(--soft)}
+.mt{margin-top:16px}.mt2{margin-top:28px}
+.push{margin-top:auto;padding-top:28px}
+
+/* 蓝色是自己，橙色是 TA */
+body.turn-a{background:var(--a);color:#fff}
+body.turn-b{background:var(--b)}
+body.turn-a .soft{color:#fff}
+body.turn-b .soft{color:var(--ink)}
+
+.top{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:20px}
+.link{display:inline-block;background:none;border:0;min-height:44px;line-height:44px;padding:0 4px;color:inherit;text-decoration:underline;text-underline-offset:4px}
+.btn{display:block;width:100%;min-height:54px;padding:12px 18px;border:0;border-radius:27px;background:var(--ink);color:#fff;font-weight:600;font-size:17px}
+.btn+.btn{margin-top:12px}
+.btn.alt{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+body.turn-a .btn:not(.alt){background:#fff;color:var(--ink)}
+.btn:active,.opt:active,.game:active{transform:scale(.98)}
+.btn:disabled{opacity:.55}
+
+.circles{display:block;width:100%;height:auto}
+label.f{display:block;font-size:14px;color:var(--soft)}
+label.f+label.f{margin-top:16px}
+label.f input{display:block;width:100%;height:50px;margin-top:4px;padding:0 14px;border:2px solid var(--line);border-radius:12px;background:var(--card);font-size:17px;color:var(--ink);-webkit-appearance:none;appearance:none}
+
+.game{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:18px;padding:16px 20px}
+.game+.game{margin-top:12px}
+.game b{display:block;font-size:19px}
+.game span{color:var(--soft);font-size:15px}
+
+.opt{display:block;width:100%;min-height:58px;margin-top:12px;padding:12px 20px;border:0;border-radius:16px;background:#fff;color:var(--ink);text-align:left;font-size:18px}
+.list{list-style:none;background:var(--card);color:var(--ink);border-radius:18px;padding:4px 20px}
+.list li{padding:14px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list .q{font-size:15px;color:var(--soft)}
+
+.wheel{position:relative;overflow:hidden;width:100%;max-width:340px;margin:8px auto 0;padding-top:14px}
+.wheel svg{display:block;width:100%;height:auto;transition:transform 4s cubic-bezier(.12,.75,.12,1)}
+.pin{position:absolute;z-index:1;top:0;left:50%;margin-left:-13px;border:13px solid transparent;border-top:26px solid var(--ink);border-bottom:0}
+.result{min-height:76px;text-align:center;margin-top:18px}
+textarea{display:block;width:100%;height:150px;padding:14px 16px;border:2px solid var(--line);border-radius:16px;background:var(--card);color:var(--ink);font-size:17px;resize:vertical}
+textarea.tall{height:260px}
+textarea.url{height:96px;font-size:14px;word-break:break-all}
+.warn{background:var(--card);border-radius:12px;padding:12px 16px;font-size:15px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<noscript>请开启浏览器的 JavaScript 后再打开。</noscript>
+<script>
+(function(){
+'use strict';
+
+/* ========== 题目内容：可以直接在这里修改 ==========
+   QUIZ 和 DAILY 的题目顺序会写进链接里。网页上线后，新题请加在最后（QUIZ 最多 36 题）。 */
+var QUIZ=[
+ ['周末最想怎么过？',['在家躺着','出门逛吃','找个地方短途旅行','和朋友聚会']],
+ ['心情不好的时候，最想要什么？',['马上打视频','自己安静一会儿','有人听我说','吃顿好的']],
+ ['最喜欢收到哪种礼物？',['实用的东西','亲手做的','突然寄到的包裹','直接问我想要什么']],
+ ['吵架之后，通常会怎样？',['先开口和好','等对方来哄','写一大段话','睡一觉就忘了']],
+ ['最喜欢哪个季节？',['春天','夏天','秋天','冬天']],
+ ['点奶茶一般选几分糖？',['全糖','半糖','三分糖或更少','不喝奶茶']],
+ ['旅行时是哪种人？',['提前做好攻略','走到哪算哪','负责拍照','负责吃']],
+ ['最容易被什么打动？',['记得我说过的小事','突然的惊喜','一直陪着我','认真的夸奖']],
+ ['如果现在就能见面，第一件事是？',['抱住不放','一起去吃饭','先哭一会儿','拍很多照片']],
+ ['最害怕哪一样？',['虫子','恐怖片','高处','在很多人面前讲话']],
+ ['早上醒来第一件事是？',['看有没有新消息','再睡五分钟','马上起床','找吃的']],
+ ['看电影最爱选哪种？',['喜剧','悬疑','爱情','科幻动作']],
+ ['一天里最想对方的时候是？',['刚睡醒','吃饭的时候','下班或放学路上','睡觉前']],
+ ['吃火锅，第一个下什么？',['牛羊肉','毛肚黄喉','丸子','蔬菜豆腐']],
+ ['最想住在哪里？',['热闹的大城市','海边','山里的小院','离家人近的地方']],
+ ['对方很久没回消息，会怎么想？',['应该在忙','有点担心','有点生气','根本没注意到']],
+ ['更喜欢哪种联系方式？',['打字','发语音','打电话','打视频']],
+ ['异地最难受的是哪一刻？',['生病的时候','看到别的情侣','挂掉视频之后','节日的时候']]
+];
+var DAILY=[
+ '今天有哪一刻，你特别希望我在旁边？','今天吃到最好吃的东西是什么？','如果我明天突然出现在你门口，你会先说什么？',
+ '你那边现在窗外是什么样子？','最近听到哪首歌会想到我？','下次见面，你最想带我去哪里？',
+ '今天有什么小事让你笑了？','你最想念我们一起做过的哪件事？','最近有什么烦恼，还没跟我说？',
+ '用三个词形容今天的你。','你觉得我最近哪里做得很好？','有什么事，你希望我们每天都做？',
+ '我们第一次聊天，你还记得说了什么吗？','如果可以寄一样东西给我，不管多大，你会寄什么？','你最喜欢我的哪个表情或口头禅？',
+ '以后住在一起，家里一定要有什么？','最近学到或看到的什么，你想讲给我听？','哪一次见面，你最想重来一遍？',
+ '你今天最累的是什么时候？','我们下一个要一起完成的目标是什么？','睡觉前，你想对我说的一句话是什么？'
+];
+var TRUTH=[
+ '挂掉视频以后，你通常会做什么？','你是从哪一刻开始喜欢我的？','我做过的哪件小事，你一直记到现在？',
+ '异地以来，你有没有偷偷哭过？因为什么？','你手机里最喜欢的一张我们的合照是哪张？发出来说说为什么。','有没有一件事，你想跟我道歉但一直没说？',
+ '有没有哪次你说"没事"，其实有事？','你跟朋友是怎么形容我的？','你最担心我们之间发生什么？',
+ '你想象中，五年后我们的一天是什么样的？','和我在一起后，你改变最大的地方是什么？','最近一次因为我偷偷开心，是什么时候？',
+ '你最希望我多做哪件事？','你有没有翻我们以前的聊天记录？翻到过什么？','下次见面在机场，你想象的画面是怎样的？'
+];
+var DARE=[
+ '盯着镜头二十秒，先笑的人再加一题。','用三种不同的语气说"我喜欢你"。','带对方参观一下你现在的房间，不能先收拾。',
+ '模仿对方生气时的样子。','给对方唱一段歌，至少四句。','把对方的备注改成一个新昵称，保留三天。',
+ '一分钟内画出对方的肖像，举到镜头前。','说出对方的五个优点，不能停顿超过三秒。','截一张现在最丑的视频合照，两个人都要存着。',
+ '学一种动物叫，直到对方猜出来。','教对方一句你家乡的话，教到会为止。','给对方看你相册里的第十张照片，并讲讲它。',
+ '用播音腔介绍一下你的另一半。','今晚睡前给对方发一条一分钟的语音。','三十秒内找一样和对方有关的东西给 TA 看。',
+ '手写一句话，拍照发给对方。'
+];
+var DATES=['同时看一部电影','视频一起吃饭','一起打游戏','连麦散步','视频做同一道菜','互相画对方','给对方读一段书','连麦到睡着'];
+var ROUND=8;
+/* ================================================ */
+
+var app=document.getElementById('app');
+var mem={};
+function load(k,d){try{var v=localStorage.getItem('far_'+k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}}
+function save(k,v){mem[k]=v;try{localStorage.setItem('far_'+k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function $(id){return document.getElementById(id)}
+function on(id,fn){$(id).onclick=fn}
+
+/* names[0] 是自己，names[1] 是 TA */
+var names=load('names',['','']),meet=load('meet','');
+function me(){return names[0]||'我'}
+function ta(){return names[1]||'TA'}
+
+/* ---- 链接里的内容：只用字母、数字、- 和 _，微信里不会被截断 ---- */
+function enc(s){return btoa(unescape(encodeURIComponent(s))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')}
+function dec(s){return decodeURIComponent(escape(atob((s||'').replace(/-/g,'+').replace(/_/g,'/'))))}
+function makeLink(parts){return location.href.split('#')[0].split('?')[0]+'#'+parts.join('.')+'.z'} /* 固定以字母结尾，聊天软件识别链接时不会漏掉末尾符号 */
+/* 收到对方的链接时，自动填好双方名字 */
+function learn(from,to){
+  if(!names[1]&&from)names[1]=from;
+  if(!names[0]&&to)names[0]=to;
+  save('names',names);
+}
+
+/* turn: 0 蓝色（自己）/ 1 橙色（TA），不传为中性背景 */
+function draw(html,turn){
+  document.body.className=turn===0?'turn-a':turn===1?'turn-b':'';
+  app.innerHTML=html;
+  window.scrollTo(0,0);
+  var h=app.querySelector('h1,h2');
+  if(h){h.tabIndex=-1;h.style.outline='none';h.focus()}
+}
+function top(right){return '<div class="top"><button class="link" data-go="">返回首页</button><span>'+(right||'')+'</span></div>'}
+
+function copy(text,box){
+  function old(){box.focus();box.select();box.setSelectionRange(0,text.length);try{return document.execCommand('copy')}catch(e){return false}}
+  if(navigator.clipboard&&window.isSecureContext)return navigator.clipboard.writeText(text).then(function(){return true},old);
+  return Promise.resolve(old());
+}
+function share(title,text,content,isLink){
+  draw(top()+'<h2>'+esc(title)+'</h2><p class="soft mt">'+esc(text)+'</p>'+
+  '<textarea id="box" class="mt'+(isLink?' url':'')+'" readonly aria-label="要发送的内容">'+esc(content)+'</textarea>'+
+  (isLink&&location.protocol==='file:'?'<p class="warn mt">网页还没有放到网上，这个链接现在只能在这台电脑上打开。</p>':'')+
+  '<div class="push"><button class="btn" id="copy">复制'+(isLink?'链接':'')+'</button><button class="btn alt" data-go="">完成</button></div>');
+  on('copy',function(){
+    var b=this;
+    copy(content,$('box')).then(function(ok){b.textContent=ok?'已复制，去微信粘贴':'请长按上面的内容复制'});
+  });
+}
+
+/* ---- 首页：离见面越近，两个圆越靠近 ---- */
+function daysLeft(){
+  if(!/^\d{4}-\d\d-\d\d$/.test(meet))return null;
+  var p=meet.split('-'),n=new Date();
+  return Math.round((Date.UTC(+p[0],p[1]-1,+p[2])-Date.UTC(n.getFullYear(),n.getMonth(),n.getDate()))/864e5);
+}
+function apart(t){
+  var d=22+t*84,l=160-d,r=160+d,o=(1-t)*22;
+  function name(x,s,f){return '<text x="'+x+'" y="68" text-anchor="middle" font-size="15" font-weight="600" fill="'+f+'">'+esc(s.length>4?s.slice(0,3)+'…':s)+'</text>'}
+  return '<svg class="circles" viewBox="0 0 320 124" aria-hidden="true"><defs><clipPath id="cp"><circle cx="'+l+'" cy="62" r="48"/></clipPath></defs>'+
+  '<path d="M'+l+' 62H'+r+'" stroke="#1A1D3A" stroke-width="2" stroke-dasharray="2 7" stroke-linecap="round"/>'+
+  '<circle cx="'+l+'" cy="62" r="48" fill="#2F55E0"/><circle cx="'+r+'" cy="62" r="48" fill="#FF7A59"/><circle cx="'+r+'" cy="62" r="48" fill="#4A2268" clip-path="url(#cp)"/>'+
+  name(l-o,me(),'#fff')+name(r+o,ta(),'#1A1D3A')+'</svg>';
+}
+function overlap(p,label){
+  var d=54*(1-p),l=160-d,r=160+d;
+  return '<svg class="circles" viewBox="0 0 320 124" aria-hidden="true"><defs><clipPath id="cp"><circle cx="'+l+'" cy="62" r="56"/></clipPath></defs>'+
+  '<circle cx="'+l+'" cy="62" r="56" fill="#2F55E0"/><circle cx="'+r+'" cy="62" r="56" fill="#FF7A59"/>'+
+  '<circle cx="'+r+'" cy="62" r="56" fill="#4A2268" clip-path="url(#cp)"/>'+
+  '<text x="160" y="72" text-anchor="middle" font-size="28" font-weight="700" fill="'+(p<.45?'#1A1D3A':'#fff')+'">'+label+'</text></svg>';
+}
+function home(){
+  var n=daysLeft(),head=n===null?'下次什么时候见？':n>0?'还有 '+n+' 天见面':n===0?'今天见面':'下一次见面是哪天？';
+  draw(apart(n===null||n<0?1:Math.min(n,90)/90)+'<h1 class="mt">'+head+'</h1>'+
+  '<p><button class="link" data-go="set">'+(n===null||n<0?'填写名字和见面日期':'修改名字和日期')+'</button></p>'+
+  '<div class="mt"><button class="game" data-go="quiz"><b>默契问答</b><span>你先答，把链接发给'+esc(ta())+'来猜</span></button>'+
+  '<button class="game" data-go="daily"><b>今日一题</b><span>两个人都答了，才看得到对方的答案</span></button>'+
+  '<button class="game" data-go="tod"><b>视频真心话大冒险</b><span>打视频的时候轮流抽题</span></button>'+
+  '<button class="game" data-go="wheel"><b>云约会转盘</b><span>今晚一起做什么，转一下</span></button></div>'+
+  '<p class="mt"><a class="link" href="together.html">见面时玩的版本</a></p>');
+}
+function settings(){
+  draw(top()+'<h2>你们两个</h2><div class="mt"><label class="f">我的名字<input id="n0" maxlength="8" autocomplete="off" value="'+esc(names[0])+'"></label>'+
+  '<label class="f">TA 的名字<input id="n1" maxlength="8" autocomplete="off" value="'+esc(names[1])+'"></label>'+
+  '<label class="f">下次见面的日期（还没定可以空着）<input id="md" type="date" value="'+esc(meet)+'"></label></div>'+
+  '<div class="push"><button class="btn" id="ok">保存</button><button class="btn alt" id="send">保存，并发给 TA</button></div>');
+  function keep(){names=[$('n0').value.trim(),$('n1').value.trim()];meet=$('md').value;save('names',names);save('meet',meet)}
+  on('ok',function(){keep();location.hash=''});
+  on('send',function(){keep();share('把这个链接发给'+ta(),'对方点开后，名字和见面日期会自动填好。',makeLink(['m',meet.replace(/-/g,'')||'0',enc(names[0]),enc(names[1])]),true)});
+}
+function openMeet(a){
+  var from=dec(a[2]).slice(0,8),to=dec(a[3]).slice(0,8);
+  if(from)names[1]=from;
+  if(to)names[0]=to;
+  save('names',names);
+  if(/^\d{8}$/.test(a[1])){meet=a[1].replace(/(....)(..)(..)/,'$1-$2-$3');save('meet',meet)}
+  location.replace('#');
+}
+
+/* ---- 默契问答 ---- */
+function questions(ids,title,turn,done){
+  var picked=[];
+  (function next(){
+    var i=picked.length;
+    if(i===ids.length)return done(picked);
+    var q=QUIZ[ids[i]];
+    draw(top((i+1)+' / '+ids.length)+'<p>'+esc(title)+'</p><h2>'+q[0]+'</h2><div class="mt">'+
+    q[1].map(function(o,k){return '<button class="opt" data-k="'+k+'">'+o+'</button>'}).join('')+'</div>'+
+    (i?'<div class="mt"><button class="link" id="undo">返回上一题</button></div>':''),turn);
+    Array.prototype.forEach.call(app.querySelectorAll('.opt'),function(b){b.onclick=function(){picked.push(+b.getAttribute('data-k'));next()}});
+    if(i)on('undo',function(){picked.pop();next()});
+  })();
+}
+function packIds(ids){return ids.map(function(i){return i.toString(36)}).join('')}
+function readIds(s){
+  var ids=s.split('').map(function(c){return parseInt(c,36)});
+  if(!ids.length||ids.some(function(i){return !QUIZ[i]}))throw 0;
+  return ids;
+}
+function readAns(s,n){if(!new RegExp('^[0-3]{'+n+'}$').test(s))throw 0;return s.split('').map(Number)}
+function quiz(){
+  draw(top()+'<h2>'+esc(ta())+'有多了解你？</h2><p class="soft mt">先回答 '+ROUND+' 道关于自己的题，然后把链接发给'+esc(ta())+'来猜。不用同时在线。</p>'+
+  '<div class="push"><button class="btn" id="go">开始回答</button></div>');
+  on('go',function(){
+    var all=QUIZ.map(function(q,i){return i}),last=load('last',[]);
+    var ids=shuffle(all.filter(function(i){return last.indexOf(i)<0})).concat(shuffle(last)).slice(0,ROUND);
+    save('last',ids);
+    questions(ids,'选你自己的答案',0,function(ans){
+      share('答好了，发给'+ta(),'对方点开就能猜。猜完会得到一个结果链接，让对方发回给你。',makeLink(['q',packIds(ids),ans.join(''),enc(names[0]),enc(names[1])]),true);
+    });
+  });
+}
+function openQuiz(a){
+  var ids=readIds(a[1]),real=readAns(a[2],ids.length),from=dec(a[3]).slice(0,8),to=dec(a[4]).slice(0,8);
+  learn(from,to);
+  from=from||'TA';
+  draw(top()+'<h2>'+esc(from)+'想看看你有多了解'+(from==='TA'?'自己':' TA')+'</h2><p class="mt">一共 '+ids.length+' 题，猜'+esc(from)+'选了哪个。</p><div class="push"><button class="btn" id="go">开始猜</button></div>',1);
+  on('go',function(){
+    questions(ids,'你觉得'+from+'会选哪个？',1,function(guess){result(ids,real,guess,from,to||names[0],true)});
+  });
+}
+function openResult(a){
+  var ids=readIds(a[1]),n=ids.length;
+  result(ids,readAns(a[2],n),readAns(a[3],n),dec(a[4]).slice(0,8),dec(a[5]).slice(0,8),false);
+}
+/* who 是出题的人，other 是猜的人；mine 表示现在看的人就是猜的人 */
+function result(ids,real,guess,who,other,mine){
+  var n=0,miss=[],N=ids.length;
+  who=who||'出题的人';
+  ids.forEach(function(q,i){if(real[i]===guess[i])n++;else miss.push(i)});
+  var p=n/N,msg=p===1?'全部猜中，没有秘密了。':p>=.7?'很懂对方，只差一点点。':p>=.4?'一半靠了解，一半靠运气。':'还有很多可以慢慢了解。';
+  var sub=mine?'你':(other||'TA');
+  draw(top()+overlap(p,n+' / '+N)+'<h2 class="mt">'+esc(sub)+'猜中了 '+n+' 题</h2><p class="soft">'+msg+'</p>'+
+  (miss.length?'<p class="mt2"><b>没猜中的，正好聊一聊</b></p><ul class="list mt">'+miss.map(function(i){var q=QUIZ[ids[i]];
+    return '<li><div class="q">'+q[0]+'</div>'+esc(who)+'选了：<b>'+q[1][real[i]]+'</b><br>'+esc(sub)+'猜的：'+q[1][guess[i]]+'</li>'}).join('')+'</ul>':'')+
+  '<div class="push">'+(mine?'<button class="btn" id="back">把结果发给'+esc(who)+'</button><button class="btn alt" data-go="quiz">换我出题</button>':'<button class="btn" data-go="quiz">再出一组题</button>')+'</div>');
+  if(mine)on('back',function(){share('把结果发给'+who,'对方点开就能看到你猜中了几题。',makeLink(['r',packIds(ids),real.join(''),guess.join(''),enc(who),enc(other||'')]),true)});
+}
+
+/* ---- 今日一题：按北京/吉隆坡时间换题，两边同一天看到同一题 ---- */
+function today(){return Math.floor((Date.now()+288e5)/864e5)}
+function answerForm(q,intro,btn,done){
+  draw(top('今日一题')+'<p>'+esc(intro)+'</p><h2>'+q+'</h2><textarea id="ans" class="mt" maxlength="100" aria-label="你的答案" placeholder="最多 100 个字"></textarea><p id="tip" class="mt" role="alert"></p>'+
+  '<div class="push"><button class="btn" id="go">'+btn+'</button></div>',0);
+  on('go',function(){var v=$('ans').value.trim();if(!v){$('tip').textContent='先写下你的答案。';return}done(v)});
+}
+function daily(){
+  var d=today(),q=DAILY[d%DAILY.length];
+  answerForm(q,'今天你们俩的题目一样','写好了，发给'+esc(ta()),function(v){
+    share('把答案发给'+ta(),'对方要先写下自己的答案，才能看到你的。',makeLink(['d',d,enc(names[0]),enc(names[1]),enc(v)]),true);
+  });
+}
+function openDaily(a){
+  if(!/^\d{5}$/.test(a[1]))throw 0;
+  var q=DAILY[a[1]%DAILY.length],from=dec(a[2]).slice(0,8),to=dec(a[3]).slice(0,8),text=dec(a[4]).slice(0,100);
+  learn(from,to);from=from||'TA';
+  answerForm(q,from+'已经答了，你写完就能看到','看'+esc(from)+'的答案',function(v){
+    draw(top('今日一题')+'<h2>'+q+'</h2><ul class="list mt"><li><div class="q">'+esc(from)+'</div>'+esc(text)+'</li><li><div class="q">你</div>'+esc(v)+'</li></ul>'+
+    '<div class="push"><button class="btn" id="back">把我的答案发给'+esc(from)+'</button></div>');
+    on('back',function(){share('把答案发给'+from,'复制后粘贴到聊天里就可以。','今日一题：'+q+'\n我的答案：'+v,false)});
+  });
+}
+
+/* ---- 视频真心话大冒险 ---- */
+var decks={t:[],d:[]};
+function pick(k){if(!decks[k].length)decks[k]=shuffle(k==='t'?TRUTH:DARE);return decks[k].pop()}
+function who(p){return p?ta():me()}
+function tod(p){
+  p=p===1?1:0;
+  draw(top()+'<h2>轮到'+esc(who(p))+'</h2><p class="mt">'+(p?'帮 TA 选，把题目念出来。':'选一个。')+'不想做的题可以换。</p><div class="push"><button class="btn" id="t">真心话</button><button class="btn" id="d">大冒险</button></div>',p);
+  on('t',function(){todCard(p,'t')});on('d',function(){todCard(p,'d')});
+}
+function todCard(p,k){
+  draw(top(k==='t'?'真心话':'大冒险')+'<p>'+esc(who(p))+'</p><h2 style="font-size:30px">'+pick(k)+'</h2>'+
+  '<div class="push"><button class="btn" id="done">完成，换'+esc(who(1-p))+'</button><button class="btn alt" id="other">换一题</button></div>',p);
+  on('done',function(){tod(1-p)});on('other',function(){todCard(p,k)});
+}
+
+/* ---- 云约会转盘 ---- */
+var spinTimer;
+function wheel(){
+  var o=load('dates',DATES),n=o.length,seg=360/n,rot=0;
+  function pt(deg,r){var a=(deg-90)*Math.PI/180;return (150+r*Math.cos(a)).toFixed(2)+' '+(150+r*Math.sin(a)).toFixed(2)}
+  var fills=['#2F55E0','#FF7A59','#4A2268','#FFFFFF'],svg='';
+  o.forEach(function(t,i){
+    var c=(i===n-1&&i%4===0)?2:i%4; /* 首尾相邻时避免同色 */
+    svg+='<path d="M150 150L'+pt(i*seg,148)+'A148 148 0 '+(seg>180?1:0)+' 1 '+pt((i+1)*seg,148)+'Z" fill="'+fills[c]+'"/>'+
+    '<text transform="rotate('+((i+.5)*seg-90)+' 150 150)" x="288" y="155" text-anchor="end" font-size="15" font-weight="600" fill="'+(c===0||c===2?'#fff':'#1A1D3A')+'">'+esc(t.length>7?t.slice(0,6)+'…':t)+'</text>';
+  });
+  draw(top('<button class="link" id="edit">修改选项</button>')+'<h2>今晚一起做什么？</h2><div class="wheel"><div class="pin"></div><svg id="w" viewBox="0 0 300 300" aria-hidden="true">'+svg+'<circle cx="150" cy="150" r="16" fill="#EDF0F7"/></svg></div>'+
+  '<div class="result" id="r" role="status"><p class="soft">打着视频转，转到什么就做什么。</p></div><div class="push"><button class="btn" id="spin">转一下</button></div>');
+  on('edit',wheelEdit);
+  on('spin',function(){
+    var b=this,i=Math.floor(Math.random()*n),target=(360-(i+.5+(Math.random()-.5)*.7)*seg+360)%360;
+    var quick=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+    rot+=1800+((target-rot%360)+360)%360;
+    b.disabled=true;$('r').innerHTML='';$('w').style.transform='rotate('+rot+'deg)';
+    clearTimeout(spinTimer);
+    spinTimer=setTimeout(function(){
+      if(!document.body.contains(b))return;
+      $('r').innerHTML='<p class="soft">就决定是</p><h2>'+esc(o[i])+'</h2>';b.disabled=false;b.textContent='再转一次';
+    },quick?50:4100);
+  });
+}
+function wheelEdit(){
+  draw(top()+'<h2>修改转盘选项</h2><p class="soft mt" id="tip"><label for="ta">每行写一个，2 到 12 个。</label></p><textarea id="ta" class="mt tall">'+esc(load('dates',DATES).join('\n'))+'</textarea>'+
+  '<div class="push"><button class="btn" id="ok">保存</button><button class="btn alt" id="reset">恢复默认</button></div>');
+  on('ok',function(){
+    var v=$('ta').value.split('\n').map(function(s){return s.trim().slice(0,20)}).filter(Boolean);
+    if(v.length<2||v.length>12){$('tip').innerHTML='<b role="alert">现在有 '+v.length+' 个选项，请改成 2 到 12 个。</b>';return}
+    save('dates',v);wheel();
+  });
+  on('reset',function(){$('ta').value=DATES.join('\n')});
+}
+
+/* 用 # 切换页面，手机的返回键也能用；q r d m 开头的是对方发来的链接 */
+var pages={quiz:quiz,daily:daily,tod:tod,wheel:wheel,set:settings};
+var incoming={q:openQuiz,r:openResult,d:openDaily,m:openMeet};
+function route(){
+  var h=location.hash.slice(1),a=h.split('.');
+  if(a.length>1&&incoming[a[0]]){
+    try{incoming[a[0]](a)}
+    catch(e){draw(top()+'<h2>这个链接不完整</h2><p class="mt">可能复制时少了一段，请对方重新复制整个链接再发一次。</p>')}
+    return;
+  }
+  (pages[h]||home)();
+}
+app.addEventListener('click',function(e){
+  var t=e.target;while(t&&t!==app&&!t.hasAttribute('data-go'))t=t.parentNode;
+  if(!t||t===app)return;
+  var g=t.getAttribute('data-go');
+  if(location.hash.slice(1)===g)route();else location.hash=g;
+});
+window.addEventListener('hashchange',function(){route()});
+route();
+})();
+</script>
+</body>
+</html>

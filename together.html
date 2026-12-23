@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="format-detection" content="telephone=no">
+<meta name="description" content="默契问答、真心话大冒险、约会转盘，一部手机两个人玩。">
+<title>两个人的小游戏</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='11' cy='16' r='10' fill='%232F55E0'/%3E%3Ccircle cx='21' cy='16' r='10' fill='%23FF7A59' fill-opacity='.85'/%3E%3C/svg%3E">
+<style>
+:root{
+  color-scheme:light;
+  --bg:#EDF0F7; --card:#FFFFFF; --ink:#1A1D3A; --soft:#575C7A; --line:#CDD3E4;
+  --a:#2F55E0; --b:#FF7A59; --both:#4A2268;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html{-webkit-text-size-adjust:100%}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "PingFang SC","HarmonyOS Sans SC","MiSans","Microsoft YaHei",system-ui,sans-serif;transition:background-color .3s}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+:focus{outline:none}
+:focus-visible{outline:3px solid currentColor;outline-offset:3px}
+#app{max-width:480px;min-height:100vh;margin:0 auto;padding:20px 20px 32px;padding-bottom:calc(32px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+h1{font-size:32px;line-height:1.25;font-weight:700}
+h2{font-size:26px;line-height:1.4;font-weight:700;overflow-wrap:anywhere}
+p{overflow-wrap:anywhere}
+.soft{color:var(--soft)}
+.mt{margin-top:16px}.mt2{margin-top:28px}
+.push{margin-top:auto;padding-top:28px}
+
+/* 两人各一种颜色：轮到谁，整个屏幕就是谁的颜色 */
+body.turn-a{background:var(--a);color:#fff}
+body.turn-b{background:var(--b)}
+body.turn-a .soft{color:#fff}
+body.turn-b .soft{color:var(--ink)}
+
+.top{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-bottom:20px}
+.link{background:none;border:0;min-height:44px;padding:0 4px;text-decoration:underline;text-underline-offset:4px}
+.btn{display:block;width:100%;min-height:54px;padding:12px 18px;border:0;border-radius:27px;background:var(--ink);color:#fff;font-weight:600;font-size:17px}
+.btn+.btn{margin-top:12px}
+.btn.alt{background:none;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+body.turn-a .btn:not(.alt){background:#fff;color:var(--ink)}
+.btn:active,.opt:active,.game:active{transform:scale(.98)}
+.btn:disabled{opacity:.55}
+
+.circles{display:block;width:100%;height:auto}
+.names{display:flex;gap:12px}
+.names label{flex:1;min-width:0;font-size:14px;color:var(--soft)}
+.names input{display:block;width:100%;height:48px;margin-top:4px;padding:0 14px;border:0;border-bottom:4px solid var(--a);border-radius:10px 10px 0 0;background:var(--card);font-size:17px;color:var(--ink)}
+.names label+label input{border-color:var(--b)}
+
+.game{display:block;width:100%;text-align:left;background:var(--card);border:0;border-radius:18px;padding:16px 20px}
+.game+.game{margin-top:12px}
+.game b{display:block;font-size:19px}
+.game span{color:var(--soft);font-size:15px}
+
+.opt{display:block;width:100%;min-height:58px;margin-top:12px;padding:12px 20px;border:0;border-radius:16px;background:#fff;color:var(--ink);text-align:left;font-size:18px}
+.list{list-style:none;background:var(--card);border-radius:18px;padding:4px 20px}
+.list li{padding:14px 0;border-top:1px solid var(--line)}
+.list li:first-child{border-top:0}
+.list .q{font-size:15px;color:var(--soft)}
+
+.wheel{position:relative;overflow:hidden;width:100%;max-width:340px;margin:8px auto 0;padding-top:14px}
+.wheel svg{display:block;width:100%;height:auto;transition:transform 4s cubic-bezier(.12,.75,.12,1)}
+.pin{position:absolute;z-index:1;top:0;left:50%;margin-left:-13px;border:13px solid transparent;border-top:26px solid var(--ink);border-bottom:0}
+.result{min-height:76px;text-align:center;margin-top:18px}
+textarea{display:block;width:100%;height:260px;padding:14px 16px;border:2px solid var(--line);border-radius:16px;background:var(--card);font-size:17px;resize:vertical}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<noscript>请开启浏览器的 JavaScript 后再打开。</noscript>
+<script>
+(function(){
+'use strict';
+
+/* ========== 题目内容：可以直接在这里修改 ========== */
+var QUIZ=[
+ ['周末最想怎么过？',['在家躺着','出门逛吃','找个地方短途旅行','和朋友聚会']],
+ ['心情不好的时候，最想要什么？',['一个抱抱','自己安静一会儿','有人听我说','吃顿好的']],
+ ['最喜欢收到哪种礼物？',['实用的东西','亲手做的','一次特别的体验','直接问我想要什么']],
+ ['吵架之后，通常会怎样？',['先开口和好','等对方来哄','写一大段话','睡一觉就忘了']],
+ ['最喜欢哪个季节？',['春天','夏天','秋天','冬天']],
+ ['点奶茶一般选几分糖？',['全糖','半糖','三分糖或更少','不喝奶茶']],
+ ['旅行时是哪种人？',['提前做好攻略','走到哪算哪','负责拍照','负责吃']],
+ ['最容易被什么打动？',['记得我说过的小事','突然的惊喜','一直陪在身边','认真的夸奖']],
+ ['如果中了一百万，第一件事是？',['存起来','马上去旅行','买一直想要的东西','给家里人花']],
+ ['最害怕哪一样？',['虫子','恐怖片','高处','在很多人面前讲话']],
+ ['早上醒来第一件事是？',['看手机','再睡五分钟','马上起床','找吃的']],
+ ['看电影最爱选哪种？',['喜剧','悬疑','爱情','科幻动作']],
+ ['最想和对方一起学什么？',['做饭','一种乐器','一项运动','一门外语']],
+ ['吃火锅，第一个下什么？',['牛羊肉','毛肚黄喉','丸子','蔬菜豆腐']],
+ ['最想住在哪里？',['热闹的大城市','海边','山里的小院','离家人近的地方']],
+ ['对方很久没回消息，会怎么想？',['应该在忙','有点担心','有点生气','根本没注意到']]
+];
+var TRUTH=[
+ '第一次见到我的时候，你心里在想什么？','你是从哪一刻开始喜欢我的？','我做过的哪件小事，你一直记到现在？',
+ '我有什么习惯，你其实有点受不了？','你手机里最喜欢的一张我们的合照是哪张？为什么？','有没有一件事，你想跟我道歉但一直没说？',
+ '你觉得我们俩谁更黏人？举个例子。','你最想和我一起去的地方是哪里？','有没有哪次你说"没事"，其实有事？',
+ '你跟朋友是怎么形容我的？','我穿哪件衣服你觉得最好看？','你想象中，五年后我们的一天是什么样的？',
+ '和我在一起后，你改变最大的地方是什么？','最近一次因为我偷偷开心，是什么时候？','你最希望我多做哪件事？',
+ '你收到过我送的东西里，哪个最喜欢，哪个最没用？'
+];
+var DARE=[
+ '看着对方的眼睛二十秒，先笑的人再加一题。','用三种不同的语气说"我喜欢你"。','给对方捏肩一分钟。',
+ '模仿对方生气时的样子。','给对方唱一段歌，至少四句。','把对方的微信备注改成一个新昵称，保留三天。',
+ '用左手给对方画一张肖像。','说出对方的五个优点，不能停顿超过三秒。','和对方自拍一张最丑的合照。',
+ '背着对方走十步，背不动就抱一下。','学一种动物叫，直到对方猜出来。','现在给对方倒一杯水，并说一句台词。',
+ '牵着对方的手，直到下一轮结束。','用播音腔介绍一下你的另一半。','答应对方一个今天就能做到的小要求。',
+ '闭上眼睛，让对方喂你吃一样东西，猜是什么。'
+];
+var DATES=['看电影','吃火锅','逛公园','一起做饭','打卡咖啡店','逛夜市','在家打游戏','对方说了算'];
+var ROUND=8;
+/* ================================================ */
+
+var app=document.getElementById('app');
+var mem={};
+function load(k,d){try{var v=localStorage.getItem('cg_'+k);return v?JSON.parse(v):d}catch(e){return k in mem?mem[k]:d}}
+function save(k,v){mem[k]=v;try{localStorage.setItem('cg_'+k,JSON.stringify(v))}catch(e){}}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return '&#'+c.charCodeAt(0)+';'})}
+function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+var names=load('names',['','']);
+function nm(i){return names[i]||['蓝方','橙方'][i]}
+function $(id){return document.getElementById(id)}
+
+/* turn: 0 / 1 表示轮到谁，不传为中性背景 */
+function draw(html,turn){
+  document.body.className=turn===0?'turn-a':turn===1?'turn-b':'';
+  app.innerHTML=html;
+  window.scrollTo(0,0);
+  var h=app.querySelector('h1,h2');
+  if(h){h.tabIndex=-1;h.style.outline='none';h.focus()}
+}
+function top(right){return '<div class="top"><button class="link" data-go="">返回首页</button><span>'+(right||'')+'</span></div>'}
+function on(id,fn){$(id).onclick=fn}
+
+/* 两个圆：重合越多代表越默契 */
+function circles(p,label){
+  var d=54*(1-p),l=160-d,r=160+d;
+  return '<svg class="circles" viewBox="0 0 320 124" aria-hidden="true"><defs><clipPath id="cp"><circle cx="'+l+'" cy="62" r="56"/></clipPath></defs>'+
+  '<circle cx="'+l+'" cy="62" r="56" fill="#2F55E0"/><circle cx="'+r+'" cy="62" r="56" fill="#FF7A59"/>'+
+  '<circle cx="'+r+'" cy="62" r="56" fill="#4A2268" clip-path="url(#cp)"/>'+
+  (label?'<text x="160" y="72" text-anchor="middle" font-size="28" font-weight="700" fill="'+(p<.45?'#1A1D3A':'#fff')+'">'+label+'</text>':'')+'</svg>';
+}
+
+function home(){
+  draw(circles(.4)+'<h1 class="mt">两个人的小游戏</h1><p class="soft">一部手机，坐在一起玩。</p>'+
+  '<div class="names mt"><label>蓝方的名字<input id="n0" maxlength="8" autocomplete="off" placeholder="蓝方" value="'+esc(names[0])+'"></label>'+
+  '<label>橙方的名字<input id="n1" maxlength="8" autocomplete="off" placeholder="橙方" value="'+esc(names[1])+'"></label></div>'+
+  '<div class="mt2"><button class="game" data-go="quiz"><b>默契问答</b><span>你答自己，对方来猜，看重合多少</span></button>'+
+  '<button class="game" data-go="tod"><b>真心话大冒险</b><span>轮流抽题，选一个就要做到</span></button>'+
+  '<button class="game" data-go="wheel"><b>约会转盘</b><span>今天去哪，转一下就决定</span></button></div><p class="mt"><a href="index.html" style="color:inherit;display:inline-block;padding:10px 4px">&#36820;&#22238;&#24322;&#22320;&#29256;</a></p>');
+  [0,1].forEach(function(i){$('n'+i).oninput=function(){names[i]=this.value.trim();save('names',names)}});
+}
+
+/* ---- 默契问答 ---- */
+function quiz(){
+  draw(top()+'<h2>先猜谁？</h2><p class="soft mt">被猜的人先回答 '+ROUND+' 道关于自己的题，再把手机交给对方来猜。</p>'+
+  '<div class="push"><button class="btn" id="q0">猜'+esc(nm(0))+'</button><button class="btn" id="q1">猜'+esc(nm(1))+'</button></div>');
+  on('q0',function(){startQuiz(0)});on('q1',function(){startQuiz(1)});
+}
+var lastQuiz=[];
+function startQuiz(who){
+  /* 尽量不和上一局重复 */
+  var fresh=QUIZ.filter(function(q){return lastQuiz.indexOf(q)<0});
+  var qs=shuffle(fresh).concat(shuffle(lastQuiz)).slice(0,ROUND);
+  lastQuiz=qs;
+  var g={who:who,other:1-who,qs:qs,real:[],guess:[]};
+  pass(g.who,'请'+nm(g.who)+'拿好手机','按自己的真实想法选，别让'+nm(g.other)+'看到。','开始回答',function(){ask(g,'real')});
+}
+function pass(p,title,text,btn,next){
+  draw(top()+'<h2>'+esc(title)+'</h2><p class="mt">'+esc(text)+'</p><div class="push"><button class="btn" id="go">'+btn+'</button></div>',p);
+  on('go',next);
+}
+function ask(g,phase){
+  var arr=g[phase],i=arr.length;
+  if(i===ROUND){
+    if(phase==='real')return pass(g.other,'把手机交给'+nm(g.other),'猜一猜'+nm(g.who)+'刚才选了什么。','开始猜',function(){ask(g,'guess')});
+    return quizEnd(g);
+  }
+  var q=g.qs[i];
+  draw(top((i+1)+' / '+ROUND)+'<p>'+(phase==='real'?esc(nm(g.who))+'，选你自己的答案':'你觉得'+esc(nm(g.who))+'会选哪个？')+'</p><h2>'+q[0]+'</h2><div class="mt">'+
+  q[1].map(function(o,k){return '<button class="opt" data-k="'+k+'">'+o+'</button>'}).join('')+'</div>'+
+  (i?'<div class="mt"><button class="link" id="undo">返回上一题</button></div>':''),phase==='real'?g.who:g.other);
+  Array.prototype.forEach.call(app.querySelectorAll('.opt'),function(b){b.onclick=function(){arr.push(+b.getAttribute('data-k'));ask(g,phase)}});
+  if(i)on('undo',function(){arr.pop();ask(g,phase)});
+}
+function quizEnd(g){
+  var miss=[],n=0;
+  g.qs.forEach(function(q,i){if(g.real[i]===g.guess[i])n++;else miss.push(i)});
+  var p=n/ROUND,msg=p===1?'全部猜中，没有秘密了。':p>=.7?'很懂对方，只差一点点。':p>=.4?'一半靠了解，一半靠运气。':'还有很多可以慢慢了解。';
+  draw(top()+circles(p,n+' / '+ROUND)+'<h2 class="mt">'+esc(nm(g.other))+'猜中了 '+n+' 题</h2><p class="soft">'+msg+'</p>'+
+  (miss.length?'<p class="mt2"><b>没猜中的，正好聊一聊</b></p><ul class="list mt">'+miss.map(function(i){var q=g.qs[i];
+    return '<li><div class="q">'+q[0]+'</div>'+esc(nm(g.who))+'选了：<b>'+q[1][g.real[i]]+'</b><br>'+esc(nm(g.other))+'猜的：'+q[1][g.guess[i]]+'</li>'}).join('')+'</ul>':'')+
+  '<div class="push"><button class="btn" id="swap">换过来，猜'+esc(nm(g.other))+'</button><button class="btn alt" id="again">再猜一次'+esc(nm(g.who))+'</button></div>');
+  on('swap',function(){startQuiz(g.other)});on('again',function(){startQuiz(g.who)});
+}
+
+/* ---- 真心话大冒险 ---- */
+var decks={t:[],d:[]};
+function pick(k){if(!decks[k].length)decks[k]=shuffle(k==='t'?TRUTH:DARE);return decks[k].pop()}
+function tod(p){
+  p=p===1?1:0;
+  draw(top()+'<h2>轮到'+esc(nm(p))+'</h2><p class="mt">选一个。不想做的题可以换。</p><div class="push"><button class="btn" id="t">真心话</button><button class="btn" id="d">大冒险</button></div>',p);
+  on('t',function(){todCard(p,'t')});on('d',function(){todCard(p,'d')});
+}
+function todCard(p,k){
+  draw(top(k==='t'?'真心话':'大冒险')+'<p>'+esc(nm(p))+'</p><h2 style="font-size:30px">'+pick(k)+'</h2>'+
+  '<div class="push"><button class="btn" id="done">完成，换'+esc(nm(1-p))+'</button><button class="btn alt" id="other">换一题</button></div>',p);
+  on('done',function(){tod(1-p)});on('other',function(){todCard(p,k)});
+}
+
+/* ---- 约会转盘 ---- */
+var spinTimer;
+function wheel(){
+  var o=load('dates',DATES),n=o.length,seg=360/n,rot=0;
+  function pt(deg,r){var a=(deg-90)*Math.PI/180;return (150+r*Math.cos(a)).toFixed(2)+' '+(150+r*Math.sin(a)).toFixed(2)}
+  var fills=['#2F55E0','#FF7A59','#4A2268','#FFFFFF'],svg='';
+  o.forEach(function(t,i){
+    /* 首尾相邻时避免同色 */
+    var c=(i===n-1&&i%4===0)?2:i%4;
+    svg+='<path d="M150 150L'+pt(i*seg,148)+'A148 148 0 '+(seg>180?1:0)+' 1 '+pt((i+1)*seg,148)+'Z" fill="'+fills[c]+'"/>'+
+    '<text transform="rotate('+((i+.5)*seg-90)+' 150 150)" x="286" y="155" text-anchor="end" font-size="15" font-weight="600" fill="'+(c===0||c===2?'#fff':'#1A1D3A')+'">'+esc(t.length>6?t.slice(0,5)+'…':t)+'</text>';
+  });
+  draw(top('<button class="link" id="edit">修改选项</button>')+'<h2>今天去哪？</h2><div class="wheel"><div class="pin"></div><svg id="w" viewBox="0 0 300 300" aria-hidden="true">'+svg+'<circle cx="150" cy="150" r="16" fill="#EDF0F7"/></svg></div>'+
+  '<div class="result" id="r" role="status"><p class="soft">转到什么就去做什么，不许反悔。</p></div><div class="push"><button class="btn" id="spin">转一下</button></div>');
+  on('edit',wheelEdit);
+  on('spin',function(){
+    var b=this,i=Math.floor(Math.random()*n),target=(360-(i+.5+(Math.random()-.5)*.7)*seg+360)%360;
+    var quick=window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches;
+    rot+=1800+((target-rot%360)+360)%360;
+    b.disabled=true;$('r').innerHTML='';$('w').style.transform='rotate('+rot+'deg)';
+    clearTimeout(spinTimer);
+    spinTimer=setTimeout(function(){
+      if(!document.body.contains(b))return;
+      $('r').innerHTML='<p class="soft">就决定是</p><h2>'+esc(o[i])+'</h2>';b.disabled=false;b.textContent='再转一次';
+    },quick?50:4100);
+  });
+}
+function wheelEdit(){
+  draw(top()+'<h2>修改转盘选项</h2><p class="soft mt" id="tip"><label for="ta">每行写一个，2 到 12 个。</label></p><textarea id="ta" class="mt">'+esc(load('dates',DATES).join('\n'))+'</textarea>'+
+  '<div class="push"><button class="btn" id="ok">保存</button><button class="btn alt" id="reset">恢复默认</button></div>');
+  on('ok',function(){
+    var v=$('ta').value.split('\n').map(function(s){return s.trim().slice(0,20)}).filter(Boolean);
+    if(v.length<2||v.length>12){$('tip').innerHTML='<b role="alert">现在有 '+v.length+' 个选项，请改成 2 到 12 个。</b>';return}
+    save('dates',v);wheel();
+  });
+  on('reset',function(){$('ta').value=DATES.join('\n')});
+}
+
+/* 用 # 切换页面，手机的返回键也能用 */
+var pages={quiz:quiz,tod:tod,wheel:wheel};
+function route(){(pages[location.hash.slice(1)]||home)()}
+app.addEventListener('click',function(e){
+  var t=e.target;while(t&&t!==app&&!t.hasAttribute('data-go'))t=t.parentNode;
+  if(!t||t===app||!t)return;
+  var g=t.getAttribute('data-go');
+  if(location.hash.slice(1)===g)route();else location.hash=g;
+});
+window.addEventListener('hashchange',function(){route()});
+route();
+})();
+</script>
+</body>
+</html>
